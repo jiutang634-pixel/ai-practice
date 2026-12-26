@@ -1,0 +1,34 @@
+﻿# Secrets and machine state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.log
+*.sqlite*
+*.db
+.local/
+uploads/
+data/private/
+data/raw/
+checkpoints/
+outputs/
+*.safetensors
+*.gguf
+*.pt
+*.bin
+*.pth
+*.zip
+*.tar.gz
+*.docx
+*.pdf
+*.xlsx
+# Keep reviewed public fixtures in fixtures/public/
+!**/fixtures/public/*.pdf
+!**/fixtures/public/*.xlsx
+!**/fixtures/public/*.docx
