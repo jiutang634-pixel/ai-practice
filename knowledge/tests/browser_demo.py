@@ -1,4 +1,5 @@
 """Run against a temporary database with Playwright and installed Chrome."""
+
 import os
 import subprocess
 import sys
@@ -33,7 +34,10 @@ def check():
         def ask(q, expected):
             page.fill("#question", q)
             page.click("#ask")
-            page.wait_for_function("s=>document.querySelector('#ask')?.disabled===false && document.querySelector('#messages').innerText.includes(s)", arg=expected)
+            page.wait_for_function(
+                "s=>document.querySelector('#ask')?.disabled===false && document.querySelector('#messages').innerText.includes(s)",
+                arg=expected,
+            )
 
         login("lin")
         ask("差旅住宿标准是多少？", "300 元")
@@ -55,6 +59,15 @@ def check():
         page.locator("nav button").nth(2).click()
         page.wait_for_selector("#faq button")
         page.screenshot(path=OUT / "stats.png", full_page=True)
+        page.locator("#faq button").first.click()
+        page.wait_for_selector("#faq button:has-text('更新')")
+        page.locator("nav button").nth(3).click()
+        page.wait_for_selector("#commit")
+        page.screenshot(path=OUT / "org.png", full_page=True)
+        page.click("#exit")
+        login("zhou")
+        ask("高管薪酬上限是多少？", "FAQ")
+        page.screenshot(path=OUT / "faq.png", full_page=True)
         assert not errors, errors
         browser.close()
         print("Chrome walkthrough passed")
@@ -62,19 +75,26 @@ def check():
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
-        env = {k:v for k,v in os.environ.items() if not k.startswith("KB_")}
-        proc = subprocess.Popen([sys.executable, "-c",
-            "import main,uvicorn,sys;main.DB=main.Path(sys.argv[1]);uvicorn.run(main.app,port=18731,log_level='warning')",
-            str(Path(tmp)/"demo.db")], cwd=ROOT, env=env)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("KB_")}
+        proc = subprocess.Popen(
+            [
+                sys.executable,
+                "-c",
+                "import main,uvicorn,sys;main.DB=main.Path(sys.argv[1]);uvicorn.run(main.app,port=18731,log_level='warning')",
+                str(Path(tmp) / "demo.db"),
+            ],
+            cwd=ROOT,
+            env=env,
+        )
         try:
             for _ in range(60):
                 if proc.poll() is not None:
                     raise RuntimeError("Server failed")
                 try:
-                    with urlopen(URL, timeout=.5):
+                    with urlopen(URL, timeout=0.5):
                         break
                 except OSError:
-                    time.sleep(.25)
+                    time.sleep(0.25)
             check()
         finally:
             proc.terminate()
