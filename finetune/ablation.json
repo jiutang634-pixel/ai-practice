@@ -1,0 +1,84 @@
+{
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.75641,
+      "valid_exact": 11
+    },
+    {
+      "epoch": 2,
+      "loss": 0.67545,
+      "valid_exact": 11
+    },
+    {
+      "epoch": 3,
+      "loss": 0.68133,
+      "valid_exact": 11
+    },
+    {
+      "epoch": 4,
+      "loss": 0.65519,
+      "valid_exact": 12
+    },
+    {
+      "epoch": 5,
+      "loss": 0.64568,
+      "valid_exact": 12
+    },
+    {
+      "epoch": 6,
+      "loss": 0.63481,
+      "valid_exact": 18
+    },
+    {
+      "epoch": 7,
+      "loss": 0.64121,
+      "valid_exact": 17
+    },
+    {
+      "epoch": 8,
+      "loss": 0.6097,
+      "valid_exact": 17
+    },
+    {
+      "epoch": 9,
+      "loss": 0.58557,
+      "valid_exact": 19
+    },
+    {
+      "epoch": 10,
+      "loss": 0.54146,
+      "valid_exact": 21
+    },
+    {
+      "epoch": 11,
+      "loss": 0.5356,
+      "valid_exact": 33
+    },
+    {
+      "epoch": 12,
+      "loss": 0.47283,
+      "valid_exact": 18
+    }
+  ],
+  "baseline": {
+    "by_type": {
+      "整合": 0,
+      "引用": 0,
+      "拒答": 0
+    },
+    "exact": 0,
+    "precision": 0.3889,
+    "recall": 1.0
+  },
+  "tuned": {
+    "by_type": {
+      "整合": 14,
+      "引用": 15,
+      "拒答": 19
+    },
+    "exact": 48,
+    "precision": 0.8132,
+    "recall": 0.7048
+  }
+}

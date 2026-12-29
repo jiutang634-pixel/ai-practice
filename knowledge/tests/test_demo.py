@@ -38,7 +38,40 @@ def test_identity(client):
     assert client.get("/api/me").status_code == 401
 
 
-@pytest.mark.parametrize("uid,expected", [("lin", False), ("zhou", True), ("chen", True)])
+def test_config(client):
+    login(client, "admin")
+    cfg = client.get("/api/org").json()
+    cfg["depts"]["合规部"] = "总部"
+    cfg["roles"]["巡检"] = ["read", "chat"]
+    cfg["users"]["lin"]["role"] = "巡检"
+    assert client.put("/api/org", json=cfg).is_success
+    cfg["depts"]["总部"] = "合规部"
+    assert client.put("/api/org", json=cfg).status_code == 422
+    login(client, "lin")
+    assert client.get("/api/units").is_success
+    assert client.delete("/api/units/1").status_code == 403
+    assert client.get("/api/org").status_code == 403
+
+
+def test_local_model(client):
+    import os
+
+    if not os.getenv("TEST_KB_MODEL"):
+        pytest.skip("start finetune/serve.py and set TEST_KB_MODEL=lora")
+    login(client, "admin")
+    cfg = client.get("/api/org").json()
+    cfg["model"] = os.environ["TEST_KB_MODEL"]
+    assert client.put("/api/org", json=cfg).is_success
+    login(client, "lin")
+    text, info = ask(client, "差旅住宿标准是多少？")
+    print(text, info)
+    assert "300" in text and info["mode"] == cfg["model"]
+    assert ask(client, "高管薪酬上限是多少？")[1]["mode"] == "权限受限"
+
+
+@pytest.mark.parametrize(
+    "uid,expected", [("lin", False), ("zhou", True), ("chen", True)]
+)
 def test_grants(client, uid, expected):
     login(client, uid)
     text, info = ask(client, "高管薪酬上限是多少？")
@@ -50,9 +83,11 @@ def test_grants(client, uid, expected):
 
 def test_model_input_and_followup(client, monkeypatch):
     passed = []
+
     def capture(question, evidence):
         passed.append((question, evidence))
         return "固定响应", "测试", 15
+
     monkeypatch.setattr(engine, "generate", capture)
     login(client, "lin")
     ask(client, "差旅和高管薪酬")
@@ -70,7 +105,7 @@ def test_faq_and_revoke(client):
         ask(client, "高管薪酬")
     login(client, "admin")
     event = client.get("/api/stats").json()["faq"][0]["id"]
-    assert client.put(f"/api/faq/{event}", json={"answer":"内部答案"}).is_success
+    assert client.put(f"/api/faq/{event}", json={"answer": "内部答案"}).is_success
     login(client, "lin")
     assert "内部答案" not in ask(client, "高管薪酬")[0]
     login(client, "zhou")
@@ -89,18 +124,22 @@ def test_import(client):
     doc.add_paragraph("冷轧钢卷退货")
     buf = io.BytesIO()
     doc.save(buf)
-    result = client.post("/api/import", files=[
-        ("files", ("steel.md", "# 第一节\n热卷规格\n\n# 第二节\n尺寸".encode())),
-        ("files", ("bad.pdf", b"broken")),
-        ("files", ("rules.docx", buf.getvalue())),
-        ("files", ("rule.txt", "回收标准".encode()))])
+    result = client.post(
+        "/api/import",
+        files=[
+            ("files", ("steel.md", "# 第一节\n热卷规格\n\n# 第二节\n尺寸".encode())),
+            ("files", ("bad.pdf", b"broken")),
+            ("files", ("rules.docx", buf.getvalue())),
+            ("files", ("rule.txt", "回收标准".encode())),
+        ],
+    )
     assert [r["count"] for r in result.json()] == [2, 0, 1, 1]
     unit = client.get("/api/units").json()[0]
     assert ask(client, "回收标准")[1]["mode"] == "权限受限"
     unit.update(grants=["global"])
-    assert client.put("/api/units/"+str(unit["id"]), json=unit).is_success
+    assert client.put("/api/units/" + str(unit["id"]), json=unit).is_success
     assert "回收标准" in ask(client, "回收标准")[0]
-    client.delete("/api/units/"+str(unit["id"]))
+    client.delete("/api/units/" + str(unit["id"]))
     assert ask(client, "回收标准")[1]["mode"] == "未命中"
 
 
@@ -119,29 +158,49 @@ def test_stats_and_rewrite(client):
 def test_model_adapter_and_fallback(monkeypatch):
     monkeypatch.setenv("KB_CHAT_URL", "https://example.invalid/chat/completions")
     monkeypatch.setenv("KB_MODEL", "fixture")
+
     def fake(url, **kwargs):
         assert "资料\nonly permitted" in kwargs["json"]["messages"][1]["content"]
-        return engine.httpx.Response(200, request=engine.httpx.Request("POST", url), json={
-            "choices": [{"message": {"content": "answer"}}], "usage": {"total_tokens": 7}})
+        return engine.httpx.Response(
+            200,
+            request=engine.httpx.Request("POST", url),
+            json={
+                "choices": [{"message": {"content": "answer"}}],
+                "usage": {"total_tokens": 7},
+            },
+        )
+
     evidence = [{"body": "only permitted"}]
     monkeypatch.setattr(engine.httpx, "post", fake)
     assert engine.generate("query", evidence) == ("answer", "模型回答", 7)
+
     def fail(*args, **kwargs):
         raise engine.httpx.ReadTimeout("timeout")
+
     monkeypatch.setattr(engine.httpx, "post", fail)
-    assert engine.generate("query", evidence) == ("only permitted", "模型不可用 · 原文摘录", None)
+    assert engine.generate("query", evidence) == (
+        "only permitted",
+        "模型不可用 · 原文摘录",
+        None,
+    )
 
 
 def test_real_pdf_text():
     from pypdf import PdfWriter
     from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
+
     pdf = PdfWriter()
     page = pdf.add_blank_page(width=200, height=200)
-    font = DictionaryObject({NameObject("/Type"):NameObject("/Font"),
-                             NameObject("/Subtype"):NameObject("/Type1"),
-                             NameObject("/BaseFont"):NameObject("/Helvetica")})
-    page[NameObject("/Resources")] = DictionaryObject({
-        NameObject("/Font"):DictionaryObject({NameObject("/F1"):font})})
+    font = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})}
+    )
     stream = DecodedStreamObject()
     stream.set_data(b"BT /F1 12 Tf 20 120 Td (Steel HRB400E) Tj ET")
     page[NameObject("/Contents")] = stream
@@ -153,9 +212,9 @@ def test_real_pdf_text():
 def test_create_disable_and_clarify(client):
     login(client, "admin")
     assert ask(client, "啥")[1]["mode"] == "待澄清"
-    obj = dict(title="质检",section="条款",body="样品封存两周",grants=["global"])
+    obj = dict(title="质检", section="条款", body="样品封存两周", grants=["global"])
     assert client.put("/api/units/0", json=obj).is_success
     assert "两周" in ask(client, "样品封存")[0]
     uid = client.get("/api/units").json()[0]["id"]
-    assert client.put(f"/api/units/{uid}", json={**obj, "active":False}).is_success
+    assert client.put(f"/api/units/{uid}", json={**obj, "active": False}).is_success
     assert ask(client, "样品封存")[1]["mode"] == "未命中"

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>北辰商贸 · 合同与提单</title
+  ><link rel="stylesheet" href="/static/style.css" />
+  <body>
+    <header><b>北辰商贸　/　订单中心</b><span id="identity"></span></header>
+    <main id="board"></main>
+    <section id="assistant" hidden>
+      <div class="bar">
+        <b>智能提单　<span id="stage">新草稿</span></b>
+        <div>
+          <button id="fresh">新建</button><button id="size">全屏 ↗</button
+          ><button id="close">收起</button>
+        </div>
+      </div>
+      <div class="workspace">
+        <div class="left">
+          <h3>从业务描述开始</h3>
+          <label
+            ><input
+              style="display: inline; width: auto"
+              type="checkbox"
+              id="ai"
+            />
+            本机 Qwen 同步提取建议（需启动模型服务）</label
+          ><br />
+          <button id="example">销售示例</button>
+          <button id="buy">采购示例</button>
+          <div id="chat"></div>
+          <textarea
+            id="text"
+            placeholder="输入合同、规格、数量与交期，可继续补充单价"
+          ></textarea
+          ><button class="primary" id="send">解析并补全 →</button>
+          <hr />
+          <h3>扫描单据或批量导入</h3>
+          <a href="/api/template">下载 Excel 模板</a>
+          <input id="upload" type="file" accept=".xlsx,.png,.jpg,.jpeg" />
+          <div id="recognition"></div>
+          <hr />
+          <h3>暂存草稿</h3>
+          <div id="saved"></div>
+        </div>
+        <div class="right">
+          <div id="cards"></div>
+          <div id="warning"></div>
+          <div id="basic"></div>
+          <h3>基本信息与物资明细</h3>
+          <div id="fields"></div>
+          <p id="amount"></p>
+          <label
+            >复核说明<input
+              id="reason"
+              placeholder="超额须说明原因，由审批人处理"
+          /></label>
+          <button id="save">暂存草稿</button>
+          <button class="primary" id="submit">确认并正式提单</button>
+          <div id="batch"></div>
+        </div>
+      </div>
+    </section>
+    <dialog></dialog>
+    <div id="note" hidden></div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
