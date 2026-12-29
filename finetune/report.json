@@ -1,0 +1,54 @@
+{
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.36437,
+      "valid_exact": 60
+    },
+    {
+      "epoch": 2,
+      "loss": 0.00695,
+      "valid_exact": 60
+    },
+    {
+      "epoch": 3,
+      "loss": 0.01203,
+      "valid_exact": 60
+    },
+    {
+      "epoch": 4,
+      "loss": 8e-05,
+      "valid_exact": 60
+    },
+    {
+      "epoch": 5,
+      "loss": 0.0028,
+      "valid_exact": 60
+    },
+    {
+      "epoch": 6,
+      "loss": 0.00016,
+      "valid_exact": 60
+    }
+  ],
+  "baseline": {
+    "by_type": {
+      "整合": 0,
+      "引用": 0,
+      "拒答": 0
+    },
+    "exact": 0,
+    "precision": 0.3889,
+    "recall": 1.0
+  },
+  "tuned": {
+    "by_type": {
+      "整合": 30,
+      "引用": 30,
+      "拒答": 30
+    },
+    "exact": 90,
+    "precision": 1.0,
+    "recall": 1.0
+  }
+}
